@@ -11,7 +11,6 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -45,14 +44,13 @@ import java.util.concurrent.Executors;
 public class MainActivity extends AppCompatActivity {
     private static final String LOG_TAG = "Id34";
     private static final int DEFAULT_BACKUP_RETENTION = 20;
-    private static final int MAX_SEARCH_RESULTS_WITHOUT_SCROLL = 6;
-    private static final int SEARCH_RESULTS_SCROLL_HEIGHT_DP = 320;
     private IdeasRepository repository;
     private IdeaAdapter searchAdapter;
     private FlowLayout heatmapContainer;
     private RecyclerView searchResults;
     private EditText searchInput;
     private String currentFilter = "";
+    private String lastSearchedQuery = "";
     private GoogleAuthHelper googleAuthHelper;
     private DriveBackupHelper driveBackupHelper;
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
@@ -218,7 +216,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void runSearch(String query) {
+        boolean queryChanged = !query.equals(lastSearchedQuery);
         currentFilter = query;
+        lastSearchedQuery = query;
         if (query.isEmpty()) {
             searchAdapter.setIdeas(Collections.emptyList());
             searchResults.setVisibility(View.GONE);
@@ -230,8 +230,11 @@ public class MainActivity extends AppCompatActivity {
             searchResults.setVisibility(View.GONE);
             return;
         }
-        updateSearchResultsHeight(results.size());
+        if (queryChanged) {
+            searchResults.scrollToPosition(0);
+        }
         searchResults.setVisibility(View.VISIBLE);
+        searchResults.requestLayout();
     }
 
     private void requestBackup(int retention) {
@@ -322,19 +325,10 @@ public class MainActivity extends AppCompatActivity {
     }
     private void clearFilter() {
         currentFilter = "";
+        lastSearchedQuery = "";
         searchInput.setText("");
         searchAdapter.setIdeas(Collections.emptyList());
         searchResults.setVisibility(View.GONE);
-    }
-
-    private void updateSearchResultsHeight(int resultCount) {
-        ViewGroup.LayoutParams params = searchResults.getLayoutParams();
-        int targetHeight = resultCount <= MAX_SEARCH_RESULTS_WITHOUT_SCROLL ? ViewGroup.LayoutParams.WRAP_CONTENT : dp(SEARCH_RESULTS_SCROLL_HEIGHT_DP);
-        if (params.height == targetHeight) {
-            return;
-        }
-        params.height = targetHeight;
-        searchResults.setLayoutParams(params);
     }
 
 
